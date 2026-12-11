@@ -43,7 +43,11 @@
         try {
           const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+settings.key},body:JSON.stringify(payload),signal:controller.signal});
           const data=await res.json().catch(()=>({}));
-          if(!res.ok){const err=new Error(data.error?.message||`Ошибка API: ${res.status}`);err.retryable=res.status===408||res.status===429||res.status>=500;throw err;}
+          if(!res.ok){
+            let message=data.error?.message||data.message||data.detail||`Ошибка API: ${res.status}`;
+            if(nvidia && (res.status===404||res.status===405)) message='Сервер NVIDIA-прокси недоступен на этом адресе сайта. Запустите CharonAI через Node.js (node server.js), а не через GitHub Pages или другой статический хостинг.';
+            const err=new Error(message);err.retryable=res.status===408||res.status===429||res.status>=500;throw err;
+          }
           answer=data.choices?.[0]?.message?.content;
           if(typeof answer!=='string'||!answer.trim()){const err=new Error('Провайдер вернул пустой ответ.');err.retryable=true;throw err;}
           break;
